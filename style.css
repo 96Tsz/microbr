@@ -1,0 +1,83 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0e1a;
+  font-family: 'Segoe UI', system-ui, sans-serif; color: #e8ecf8; user-select: none; }
+#game { position: absolute; inset: 0; display: block; cursor: none; }
+.hidden { display: none !important; }
+
+#hud { position: absolute; inset: 0; pointer-events: none; }
+#topbar { position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 15px;
+  background: rgba(10,14,30,.55); padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.08); }
+#xpbar { width: 160px; height: 8px; background: rgba(255,255,255,.12); border-radius: 4px; overflow: hidden; }
+#xpfill { height: 100%; width: 0%; background: linear-gradient(90deg,#57c8ff,#8f7bff); transition: width .15s; }
+#storminfo { color: #ffb066; font-size: 13px; }
+#lvprompt { color: #ffd27e; font-size: 13px; font-weight: 700; letter-spacing: 1px;
+  animation: pulse 1s infinite; cursor: pointer; pointer-events: auto; }
+#lvprompt b { background: #ffd27e; color: #081018; border-radius: 4px; padding: 0 6px; margin-left: 4px; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+#alive { color: #7ef0a5; }
+
+#heropanel { position: absolute; left: 18px; bottom: 18px; width: 260px; }
+.bar { position: relative; height: 20px; background: rgba(0,0,0,.5); border-radius: 6px;
+  border: 1px solid rgba(255,255,255,.15); overflow: hidden; }
+.bar.hp #hpfill { height: 100%; width: 100%; background: linear-gradient(90deg,#ff5d6c,#ff9a5d); transition: width .12s; }
+#hptext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; text-shadow: 0 1px 2px #000; }
+.skills { display: flex; gap: 8px; margin-top: 8px; }
+.skill { position: relative; width: 54px; height: 54px; border-radius: 10px;
+  background: rgba(20,26,48,.88); border: 2px solid rgba(255,255,255,.18);
+  display: flex; align-items: center; justify-content: center;
+  transition: box-shadow .15s, border-color .15s, opacity .15s; }
+.skill.ready { border-color: #7ef0a5; box-shadow: 0 0 14px rgba(126,240,165,.5); }
+.skill.oncd { opacity: .85; border-color: rgba(255,255,255,.1); }
+.skill b { font-size: 15px; color: #cfe6ff; text-shadow: 0 1px 3px #000; }
+.skill span { position: absolute; bottom: 4px; right: 6px; font-size: 14px; font-weight: 800;
+  color: #fff; text-shadow: 0 1px 3px #000; }
+.skill i { position: absolute; left: 0; right: 0; bottom: 0; height: 0%;
+  background: rgba(3,6,16,.78); border-radius: 0 0 8px 8px; pointer-events: none; }
+
+#minimap { position: absolute; top: 14px; right: 14px; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.15); background: rgba(8,10,22,.7); }
+#feed { position: absolute; bottom: 18px; right: 18px; font-size: 12px; color: #aab;
+  text-align: right; text-shadow: 0 1px 2px #000; }
+
+/* Level-up picker is NON-MODAL: game keeps running behind it.
+   Transparent backdrop, clicks pass through except on the cards. */
+#overlay-levelup { background: transparent; pointer-events: none; z-index: 9;
+  justify-content: flex-start; padding-top: 12vh; }
+#overlay-levelup .choice { pointer-events: auto; }
+#overlay-levelup h2 { text-shadow: 0 2px 8px #000; }
+
+.overlay { position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 18px;
+  background: radial-gradient(ellipse at center, rgba(16,20,44,.92), rgba(5,7,16,.97));
+  z-index: 10; text-align: center; padding: 20px; }
+.overlay h1 { font-size: 64px; letter-spacing: 6px; font-weight: 900;
+  background: linear-gradient(90deg,#57c8ff,#b48cff,#ff7ad9); -webkit-background-clip: text;
+  background-clip: text; color: transparent; }
+.overlay h1 span { color: #ff5d6c; -webkit-text-fill-color: #ff5d6c; }
+.overlay h2 { font-size: 34px; letter-spacing: 3px; color: #ffd27e; }
+.tag { color: #9fb0d8; font-size: 16px; letter-spacing: 1px; }
+.controls { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #c4cfe8;
+  background: rgba(255,255,255,.04); padding: 16px 28px; border-radius: 12px; }
+.controls b { color: #8fd0ff; }
+.hint { color: #77839f; font-size: 13px; line-height: 1.6; }
+#btnStart { margin-top: 8px; padding: 14px 54px; font-size: 20px; font-weight: 800;
+  letter-spacing: 3px; color: #081018; background: linear-gradient(90deg,#57c8ff,#8f7bff);
+  border: none; border-radius: 10px; cursor: pointer; transition: transform .1s; }
+#btnStart:hover { transform: scale(1.05); }
+
+#choices { display: flex; gap: 16px; margin-top: 12px; }
+.choice { position: relative; width: 210px; padding: 22px 16px; border-radius: 14px; cursor: pointer;
+  background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14);
+  transition: transform .12s, border-color .12s, background .12s; }
+.choice:hover { transform: translateY(-6px) scale(1.03); border-color: #57c8ff;
+  background: rgba(87,200,255,.08); }
+.choice .key { position: absolute; top: 8px; left: 10px; font-size: 11px; color: #667; }
+.choice h3 { font-size: 16px; margin-bottom: 10px; color: #ffd27e; }
+.choice p { font-size: 12.5px; color: #b9c4e2; line-height: 1.5; }
+.choice .tag2 { display: inline-block; margin-top: 10px; font-size: 10px; letter-spacing: 1px;
+  padding: 2px 8px; border-radius: 999px; background: rgba(143,123,255,.18); color: #b9a7ff; }
+.choice .tag2.item { background: rgba(87,200,255,.15); color: #8fd0ff; }
+#endtitle { font-size: 52px; letter-spacing: 4px; }
+#endsub { color: #9fb0d8; font-size: 17px; }

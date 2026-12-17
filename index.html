@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MicroBR — 4-player prototype</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="topbar">
+    <span id="lvl">LV 1</span>
+    <div id="xpbar"><div id="xpfill"></div></div>
+    <span id="daynight"></span>
+    <span id="alive">4 alive</span>
+    <span id="storminfo"></span>
+    <span id="lvprompt" class="hidden">LEVEL UP! <b>L</b></span>
+
+  </div>
+  <div id="heropanel">
+    <div class="bar hp"><div id="hpfill"></div><span id="hptext"></span></div>
+    <div class="skills">
+      <div class="skill" id="skLMB"><b>LMB</b><i></i><span></span></div>
+      <div class="skill" id="skQ"><b>Q</b><i></i><span></span></div>
+      <div class="skill" id="skE"><b>E</b><i></i><span></span></div>
+    </div>
+  </div>
+  <canvas id="minimap" width="150" height="150"></canvas>
+  <div id="feed"></div>
+</div>
+
+<div id="overlay-start" class="overlay">
+  <h1>MICRO<span>BR</span></h1>
+  <p class="tag">4-player last-man-standing prototype</p>
+  <div class="controls">
+    <div><b>WASD / Arrows</b> move</div>
+    <div><b>Mouse</b> aim &nbsp; <b>Hold LMB</b> fire</div>
+    <div><b>Q</b> Blink dash &nbsp; <b>E</b> Arcane Nova</div>
+    <div><b>L</b> level-up picker &nbsp; <b>1/2/3</b> pick (game keeps running!)</div>
+    <div><b>M</b> mute &nbsp; <b>R</b> restart after game over</div>
+  </div>
+  <p class="hint">Farm creeps for XP → level up picks → last hero alive wins.<br>
+  The storm shrinks — stay inside. Kill the other 3 hunters.</p>
+  <button id="btnStart">DROP IN</button>
+</div>
+
+<div id="overlay-levelup" class="overlay hidden">
+  <h2>LEVEL UP!</h2>
+  <div id="choices"></div>
+</div>
+
+<div id="overlay-end" class="overlay hidden">
+  <h1 id="endtitle">VICTORY</h1>
+  <p id="endsub"></p>
+  <p class="hint">Press <b>R</b> to play again</p>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
