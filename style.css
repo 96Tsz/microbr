@@ -29,10 +29,19 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0e1a;
   display: flex; align-items: center; justify-content: center;
   transition: box-shadow .15s, border-color .15s, opacity .15s; }
 .skill.ready { border-color: #7ef0a5; box-shadow: 0 0 14px rgba(126,240,165,.5); }
-.skill.oncd { opacity: .85; border-color: rgba(255,255,255,.1); }
-.skill b { font-size: 15px; color: #cfe6ff; text-shadow: 0 1px 3px #000; }
-.skill span { position: absolute; bottom: 4px; right: 6px; font-size: 14px; font-weight: 800;
-  color: #fff; text-shadow: 0 1px 3px #000; }
+.skill.oncd { opacity: .9; border-color: rgba(255,210,126,.35);
+  box-shadow: inset 0 0 14px rgba(0,0,0,.65), 0 0 10px rgba(255,210,126,.15); }
+.skill b { font-size: 15px; color: #cfe6ff; text-shadow: 0 1px 3px #000;
+  transition: opacity .12s; }
+.skill span { position: absolute; inset: 0; display: flex; align-items: center;
+  justify-content: center; font-size: 34px; font-weight: 900; color: #ffe27e;
+  letter-spacing: -1px; z-index: 4; pointer-events: none;
+  -webkit-text-stroke: 2.5px rgba(0,0,0,.9);
+  text-shadow: 0 3px 8px #000, 0 0 20px rgba(0,0,0,.9); }
+.skill.oncd b { opacity: 0; }
+.skill.oncd { animation: cdPulse 1s infinite; }
+@keyframes cdPulse { 0%,100% { box-shadow: inset 0 0 14px rgba(0,0,0,.65), 0 0 10px rgba(255,210,126,.15); }
+  50% { box-shadow: inset 0 0 14px rgba(0,0,0,.65), 0 0 18px rgba(255,210,126,.4); } }
 .skill i { position: absolute; left: 0; right: 0; bottom: 0; height: 0%;
   background: rgba(3,6,16,.78); border-radius: 0 0 8px 8px; pointer-events: none; }
 

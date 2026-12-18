@@ -26,12 +26,13 @@ export const HERO_BASE = {
 
 // ---- Creeps ----
 export const CREEP_TYPES = {
-  grunt:   { hp: 34,  speed: 95,  radius: 11, dmg: 7,  atkRange: 40,  atkCd: 1.0, xp: 2, aggro: 380, color: '#6fd66f', score: 0.70 },
-  spitter: { hp: 26,  speed: 80,  radius: 11, dmg: 9,  atkRange: 340, atkCd: 1.8, xp: 3, aggro: 420, color: '#c07bff', score: 0.18, ranged: true },
+  grunt:   { hp: 34,  speed: 95,  radius: 11, dmg: 7,  atkRange: 300, atkCd: 1.2, xp: 2, aggro: 380, color: '#6fd66f', score: 0.70, ranged: true },
+  spitter: { hp: 26,  speed: 80,  radius: 11, dmg: 9,  atkRange: 340, atkCd: 1.2, xp: 3, aggro: 420, color: '#c07bff', score: 0.18, ranged: true },
   brute:   { hp: 150, speed: 62,  radius: 18, dmg: 18, atkRange: 48,  atkCd: 1.4, xp: 9, aggro: 420, color: '#ff9a4d', score: 0.12 },
 };
 export const CREEP_CAP = 26;
 export const CREEP_SPAWN_EVERY = 1.1;
+export const CREEP_LEASH = 100;               // max distance a creep roams/chases from its spawn point
 
 // ---- XP curve ----
 export function xpForLevel(level) {

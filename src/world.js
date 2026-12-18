@@ -1,5 +1,5 @@
-import { WORLD, STORM, STORM_DPS_BASE, CREEP_TYPES, CREEP_CAP, CREEP_SPAWN_EVERY, DAY_NIGHT } from './config.js';
-import { Hero, Creep, Gem, Projectile } from './entities.js';
+import { WORLD, STORM, STORM_DPS_BASE, DAY_NIGHT } from './config.js';
+import { Hero, Creep, Projectile } from './entities.js';
 import { BotBrain } from './ai.js';
 import { HEROES } from './config.js';
 
@@ -20,7 +20,6 @@ const CAMP_SPOTS = [
     return { x: 1000 * Math.cos(a), y: 1000 * Math.sin(a) };
   }),
 ];
-const CAMP_RESPAWN = 45;          // seconds after clear (only ticks during DAY)
 const OBSTACLE_COUNT = 30;
 
 export class World {
@@ -33,7 +32,6 @@ export class World {
     this.effects = [];
     this.obstacles = [];
     this.camps = [];
-    this.spawnT = 0;
     this.phaseIdx = 0;
     this.cycle = { isDay: true, t: DAY_NIGHT.day };
     this.storm = {
@@ -73,7 +71,7 @@ export class World {
   }
 
   genCamps() {
-    this.camps = CAMP_SPOTS.map(s => ({ ...s, t: rand(1, 5), members: [] }));
+    this.camps = CAMP_SPOTS.map(s => ({ ...s, t: 0, members: [] }));
   }
 
   hitObstacle(x, y) {
@@ -103,7 +101,16 @@ export class World {
     if (c.t <= 0) {
       c.isDay = !c.isDay;
       c.t = c.isDay ? DAY_NIGHT.day : DAY_NIGHT.night;
-      this.feed.push(c.isDay ? 'Dawn — the wilds replenish' : 'Night falls — no respawns, hunt or be hunted');
+      if (c.isDay) {
+        // dawn: every cleared camp repopulates right now — no staggered timers
+        for (const camp of this.camps) {
+          if (camp.members.some(m => !m.dead)) continue;
+          camp.t = 0;
+        }
+        this.feed.push('Dawn — the wilds replenish');
+      } else {
+        this.feed.push('Night falls — no respawns, hunt or be hunted');
+      }
     }
   }
 
@@ -124,26 +131,24 @@ export class World {
     for (const camp of this.camps) {
       camp.members = camp.members.filter(c => !c.dead);
       if (camp.members.length > 0) continue;
-      if (!this.cycle.isDay) continue;   // camps only respawn during the day
-      camp.t -= dt;
-      if (camp.t > 0) continue;
-      // spawn a pack
+      if (!this.cycle.isDay) continue;   // camps only repopulate during the day
+      if (camp.t > 0) continue;          // t is only reset to 0 at dawn (or game start)
+      // spawn a pack — tight scatter so everyone starts inside the camp circle
       const pack = [];
-      const nGrunt = 3;
-      for (let i = 0; i < nGrunt; i++) {
-        const c = new Creep('grunt', camp.x + rand(-70, 70), camp.y + rand(-70, 70), phase);
+      for (let i = 0; i < 3; i++) {
+        const c = new Creep('grunt', camp.x + rand(-45, 45), camp.y + rand(-45, 45), phase);
         pack.push(c); this.creeps.push(c);
       }
       if (Math.random() < 0.4) {
-        const c = new Creep('spitter', camp.x + rand(-80, 80), camp.y + rand(-80, 80), phase);
+        const c = new Creep('spitter', camp.x + rand(-50, 50), camp.y + rand(-50, 50), phase);
         pack.push(c); this.creeps.push(c);
       }
       if (phase >= 2 && Math.random() < 0.4) {
-        const c = new Creep('brute', camp.x + rand(-50, 50), camp.y + rand(-50, 50), phase);
+        const c = new Creep('brute', camp.x + rand(-35, 35), camp.y + rand(-35, 35), phase);
         pack.push(c); this.creeps.push(c);
       }
       camp.members = pack;
-      camp.t = CAMP_RESPAWN * rand(0.85, 1.2);
+      camp.t = Infinity;                 // won't tick down — next spawn is at dawn
       this.effects.push({ kind: 'ring', x: camp.x, y: camp.y, r: 90, life: 0.5, max: 0.5, color: '#6fd66f' });
     }
   }
@@ -153,7 +158,6 @@ export class World {
     this.updateStorm(dt);
     this.updateCycle(dt);
     this.updateCamps(dt);
-    this.spawnCreeps(dt);
 
     for (const h of this.heroes) h.update(dt, this, h.isPlayer ? this.input : h.brainInput);
     for (const c of this.creeps) c.update(dt, this);
@@ -218,48 +222,17 @@ export class World {
     }
   }
 
-  spawnCreeps(dt) {
-    this.spawnT -= dt;
-    // no monster spawns at night — dead camps stay dead until dawn
-    if (!this.cycle.isDay) return;
-    // ambient trickle only when the map isn't already saturated by camps
-    if (this.spawnT > 0 || this.creeps.length >= CREEP_CAP - 8) return;
-    this.spawnT = CREEP_SPAWN_EVERY * rand(0.6, 1.4);
-
-    const phase = this.storm.phase;
-    const roll = Math.random();
-    let type = 'grunt';
-    let acc = 0;
-    for (const [t, cfg] of Object.entries(CREEP_TYPES)) {
-      acc += t === 'brute' && phase === 0 ? cfg.score * 0.3 : cfg.score;
-      if (roll <= acc) { type = t; break; }
-    }
-
-    // spawn inside current ring, away from heroes
-    for (let tries = 0; tries < 12; tries++) {
-      const a = rand(0, TAU);
-      const d = rand(this.storm.cur * 0.25, this.storm.cur * 0.9);
-      const x = Math.cos(a) * d, y = Math.sin(a) * d;
-      if (Math.abs(x) > WORLD.w / 2 - 40 || Math.abs(y) > WORLD.h / 2 - 40) continue;
-      let ok = true;
-      for (const h of this.heroes) {
-        if (h.alive && Math.hypot(h.x - x, h.y - y) < 480) { ok = false; break; }
-      }
-      if (!ok) continue;
-      this.creeps.push(new Creep(type, x, y, phase));
-      return;
-    }
-  }
-
   // ---------- kill / loot callbacks ----------
   onCreepDeath(creep, src) {
-    this.gems.push(new Gem(creep.x + rand(-14, 14), creep.y + rand(-14, 14), creep.xp));
-    if (creep.type === 'brute') {
-      this.effects.push({ kind: 'ring', x: creep.x, y: creep.y, r: 60, life: 0.4, max: 0.4, color: '#ff9a4d' });
-    }
     if (src && src.isHero) {
+      // last hit takes the economy: XP goes straight to the killer, no drops
+      src.gainXp(creep.xp);
       src.kills++;
       if (src.stats.dashReset) src.qCd = 0;
+      this.effects.push({ kind: 'text', x: creep.x, y: creep.y - creep.radius - 8, text: `+${creep.xp} XP`, life: 0.9, max: 0.9, color: '#6ef0c8' });
+    }
+    if (creep.type === 'brute') {
+      this.effects.push({ kind: 'ring', x: creep.x, y: creep.y, r: 60, life: 0.4, max: 0.4, color: '#ff9a4d' });
     }
   }
 
@@ -303,10 +276,10 @@ export class World {
       ctx.fillStyle = '#4a5372'; ctx.fill();
     }
 
-    // camp markers — faint circle so players can spot farm spots on the minimap-adjacent view
+    // camp markers — circle shows the monsters' territory (matches CREEP_LEASH)
     for (const c of this.camps) {
       const alive = c.members.filter(m => !m.dead).length;
-      ctx.beginPath(); ctx.arc(c.x, c.y, 46, 0, TAU);
+      ctx.beginPath(); ctx.arc(c.x, c.y, 100, 0, TAU);
       ctx.strokeStyle = alive > 0 ? 'rgba(111,214,111,0.28)' : 'rgba(255,210,126,0.4)';
       ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.stroke(); ctx.setLineDash([]);
     }
@@ -336,8 +309,16 @@ export class World {
 
   drawEffects(ctx) {
     for (const e of this.effects) {
-      const k = 1 - e.life / e.max;
-      ctx.beginPath(); ctx.arc(e.x, e.y, e.r * (0.4 + 0.6 * k), 0, TAU);
+      const k = e.life / e.max;
+      if (e.kind === 'text') {
+        ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+        ctx.globalAlpha = k;
+        ctx.fillStyle = e.color;
+        ctx.fillText(e.text, e.x, e.y - (1 - k) * 34);
+        ctx.globalAlpha = 1;
+        continue;
+      }
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r * (0.4 + 0.6 * (1 - k)), 0, TAU);
       ctx.strokeStyle = e.color; ctx.globalAlpha = e.life / e.max; ctx.lineWidth = 4;
       ctx.stroke(); ctx.globalAlpha = 1;
     }

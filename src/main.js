@@ -11,7 +11,7 @@ const mmc = mm.getContext('2d');
 const $ = id => document.getElementById(id);
 const ui = {
   hud: $('hud'), lvl: $('lvl'), xpfill: $('xpfill'), alive: $('alive'), storminfo: $('storminfo'), daynight: $('daynight'),
-  hpfill: $('hpfill'), hptext: $('hptext'), skLMB: $('skLMB'), skQ: $('skQ'), skE: $('skE'),
+  hpfill: $('hpfill'), hptext: $('hptext'), skLMB: $('skLMB'), skQ: $('skQ'), skE: $('skE'), lvprompt: $('lvprompt'),
   start: $('overlay-start'), lvup: $('overlay-levelup'), choices: $('choices'),
   end: $('overlay-end'), endtitle: $('endtitle'), endsub: $('endsub'), feed: $('feed'),
 };
@@ -276,14 +276,17 @@ function updateHUD() {
   ui.hpfill.style.width = `${pct * 100}%`;
   ui.hptext.textContent = `${Math.ceil(p.hp)} / ${p.maxHp()}`;
 
-  // cooldown overlays: dark fill rises from the bottom while on cooldown
+  // cooldown overlays: dark fill rises + radial sweep shrinks as cooldown ends
   const setCd = (el, cd, max) => {
     const i = el.querySelector('i');
     const sp = el.querySelector('span');
     const ready = cd <= 0.05;
     const pct = ready ? 0 : Math.min(1, cd / max);
     i.style.height = `${pct * 100}%`;
-    sp.textContent = ready ? '' : Math.ceil(cd);
+    sp.textContent = ready ? '' : (cd < 1 ? cd.toFixed(1) : Math.ceil(cd));
+    // radial sweep: dark wedge covers the remaining cooldown, drains clockwise
+    el.style.background = ready ? ''
+      : `conic-gradient(rgba(4,8,20,.85) ${pct * 360}deg, rgba(20,26,48,.88) 0deg)`;
     el.classList.toggle('ready', ready);
     el.classList.toggle('oncd', !ready);
   };

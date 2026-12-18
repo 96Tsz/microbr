@@ -19,7 +19,10 @@ http.createServer((req, res) => {
   const file = path.join(ROOT, p);
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); res.end('not found'); return; }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    res.writeHead(200, {
+      'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream',
+      'Cache-Control': 'no-store',
+    });
     res.end(data);
   });
 }).listen(PORT, () => console.log(`MicroBR prototype -> http://localhost:${PORT}`));

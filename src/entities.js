@@ -1,4 +1,4 @@
-import { WORLD, HERO_BASE, CREEP_TYPES } from './config.js';
+import { WORLD, HERO_BASE, CREEP_TYPES, CREEP_LEASH } from './config.js';
 import { baseStats } from './items.js';
 import { sfx } from './sfx.js';
 
@@ -251,6 +251,8 @@ export class Creep extends Unit {
     this.atkRange = t.atkRange; this.atkCdMax = t.atkCd;
     this.atkCd = rand(0.2, t.atkCd); this.xp = t.xp; this.aggro = t.aggro;
     this.ranged = !!t.ranged; this.color = t.color;
+    this.homeX = x; this.homeY = y; this.leash = CREEP_LEASH;
+    this.faceA = rand(0, TAU);
     this.wanderA = rand(0, TAU); this.wanderT = 0;
   }
   get alive() { return this.hp > 0 && !this.dead; }
@@ -272,9 +274,13 @@ export class Creep extends Unit {
       const d = this.dist(h);
       if (d < bd) { bd = d; tgt = h; }
     }
+    // leash: don't chase or wander too far from the spawn point
+    const homeD = Math.hypot(this.x - this.homeX, this.y - this.homeY);
+    if (tgt && homeD > this.leash) tgt = null;
     if (tgt) {
       const a = this.angleTo(tgt);
       if (this.ranged) {
+        this.faceA = a;
         if (bd > this.atkRange * 0.8) this.move(Math.cos(a), Math.sin(a), dt, this.speed);
         else if (bd < this.atkRange * 0.5) this.move(-Math.cos(a), -Math.sin(a), dt, this.speed * 0.7);
         if (this.atkCd <= 0 && bd < this.atkRange) {
@@ -289,6 +295,9 @@ export class Creep extends Unit {
           tgt.takeDamage(this.dmg, this, world);
         }
       }
+    } else if (homeD > this.leash * 0.7) {
+      // drifted too far from spawn — head back
+      this.move(this.homeX - this.x, this.homeY - this.y, dt, this.speed);
     } else {
       // wander
       this.wanderT -= dt;
@@ -304,6 +313,13 @@ export class Creep extends Unit {
     if (this.type === 'brute') {
       ctx.beginPath(); ctx.arc(this.x, this.y, this.radius * 0.45, 0, TAU);
       ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fill();
+    }
+    // facing tick for ranged creeps so shooters are readable
+    if (this.ranged) {
+      ctx.beginPath();
+      ctx.moveTo(this.x + Math.cos(this.faceA) * this.radius, this.y + Math.sin(this.faceA) * this.radius);
+      ctx.lineTo(this.x + Math.cos(this.faceA) * (this.radius + 6), this.y + Math.sin(this.faceA) * (this.radius + 6));
+      ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 2; ctx.stroke();
     }
     const pct = this.hp / this.maxHp;
     if (pct < 1) {
